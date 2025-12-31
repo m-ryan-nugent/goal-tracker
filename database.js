@@ -35,7 +35,8 @@ function initializeDatabase() {
                 duration_mins INTEGER,
                 notes TEXT,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (goal_id) REFERENCES goals(id)
+                FOREIGN KEY (goal_id) REFERENCES goals(id),
+                UNIQUE(goal_id, date)
             )
         `);
 
@@ -48,6 +49,11 @@ function initializeDatabase() {
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )
         `);
+
+        // Add indexes for frequently queried columns
+        db.run(`CREATE INDEX IF NOT EXISTS idx_entries_date ON entries(date)`);
+        db.run(`CREATE INDEX IF NOT EXISTS idx_entries_goal_id ON entries(goal_id)`);
+        db.run(`CREATE INDEX IF NOT EXISTS idx_photos_week_start ON progress_photos(week_start_date)`);
 
         console.log('Database tables initialized');
     });
