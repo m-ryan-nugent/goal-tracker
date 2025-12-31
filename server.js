@@ -2,15 +2,42 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const path = require('path');
 const db = require('./database');
-const { error } = require('console');
+const multer = require('multer');
+const fs = require('fs');
 
 const app = express();
 const PORT = 3000;
+
+// Configure multer for file uploads
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, 'public/uploads/');
+  },
+  filename: (req, file, cb) => {
+    // Create unique filename: timestamp-originalname
+    const uniqueName = Date.now() + '-' + file.originalname;
+    cb(null, uniqueName);
+  }
+});
+
+const upload = multer({
+  storage: storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    // Only allow image files
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});
 
 // Middleware
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.static('static'));
+app.use('/uploads', express.static('public/uploads'));
 
 // Test route
 app.get('/api/test', (req, res) => {
@@ -54,14 +81,19 @@ app.post('/api/entries', (req, res) => {
   });
 });
 
+// Get all entries (with optional limit)
 app.get('/api/entries', (req, res) => {
+  const limit = req.query.limit || 'ALL';
+  
   const sql = `
-    SELECT entries.*,
+    SELECT
+      entries.*,
       goals.name as goal_name,
       goals.target_frequency
     FROM entries
     JOIN goals ON entries.goal_id = goals.id
     ORDER BY entries.date DESC, entries.created_at DESC
+    LIMIT ${limit === 'ALL' ? -1 : parseInt(limit)}
   `;
 
   db.all(sql, (err, rows) => {
@@ -133,6 +165,77 @@ app.get('/api/summary/week', (req, res) => {
     } else {
       res.json(rows);
     }
+  });
+});
+
+// Upload progress photo
+app.post('/api/photos', upload.single('photo'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: 'No file uploaded' });
+  }
+
+  const { week_start_date, notes } = req.body;
+  const file_path = '/uploads/' + req.file.filename;
+
+  const sql = `
+    INSERT INTO progress_photos (week_start_date, file_path, notes)
+    VALUES (?, ?, ?)
+  `;
+
+  db.run(sql, [week_start_date, file_path, notes], function(err) {
+    if (err) {
+      res.status(500).json({ error: err.message });
+    } else {
+      res.json({
+        id: this.lastID,
+        file_path: file_path,
+        message: 'Photo uploaded successfully!'
+      });
+    }
+  });
+});
+
+// Get all progress photos
+app.get('/api/photos', (req, res) => {
+  const sql = `
+    SELECT * FROM progress_photos
+    ORDER BY week_start_date DESC
+  `;
+
+  db.all(sql, (err, rows) => {
+    if (err) {
+      res.status(500).json({ error: err.message });
+    } else {
+      res.json(rows);
+    }
+  });
+});
+
+// Delete a progress photo
+app.delete('/api/photos/:id', (req, res) => {
+  const { id } = req.params;
+
+  db.get('SELECT file_path FROM progress_photos WHERE id = ?', [id], (err, row) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    if (!row) {
+      return res.status(404).json({ error: 'Photo not found' });
+    }
+
+    db.run('DELETE FROM progress_photos WHERE id = ?', [id], (err) => {
+      if (err) {
+        res.status(500).json({ error: err.message });
+      } else {
+        const fs = require('fs');
+        const filePath = path.join(__dirname, 'public', row.file_path);
+        fs.unlink(filePath, (err) => {
+          if (err) console.error('Error deleting file:', err);
+        });
+
+        res.json({ message: 'Photo deleted successfully' });
+      }
+    });
   });
 });
 

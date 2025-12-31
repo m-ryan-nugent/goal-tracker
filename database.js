@@ -39,6 +39,16 @@ function initializeDatabase() {
             )
         `);
 
+        db.run(`
+            CREATE TABLE IF NOT EXISTS progress_photos (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                week_start_date DATE NOT NULL,
+                file_path TEXT NOT NULL,
+                notes TEXT,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        `);
+
         console.log('Database tables initialized');
     });
 }
