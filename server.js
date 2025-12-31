@@ -8,6 +8,20 @@ const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const validateEntry = (body) => {
+  const errors = [];
+  if (!body.goal_id || !Number.isInteger(Number(body.goal_id))) {
+    errors.push('Invalid goal_id');
+  }
+  if (!body.date || !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
+    errors.push('Invalid date format');
+  }
+  if (body.duration_mins && (!Number.isInteger(Number(body.duration_mins)) || body.duration_mins < 0)) {
+    errors.push('Invalid duration');
+  }
+  return errors;
+}
+
 // Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -36,7 +50,7 @@ const upload = multer({
 // Middleware
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
-app.use(express.static('static'));
+app.use(express.static('public'));
 app.use('/uploads', express.static('public/uploads'));
 
 // Test route
@@ -83,7 +97,12 @@ app.post('/api/entries', (req, res) => {
 
 // Get all entries (with optional limit)
 app.get('/api/entries', (req, res) => {
-  const limit = req.query.limit || 'ALL';
+  const limit = req.query.limit;
+  const limitValue = limit === 'ALL' || !limit ? -1 : parseInt(limit, 10);
+  
+  if (isNaN(limitValue)) {
+    return res.status(400).json({ error: 'Invalid limit parameter' });
+  }
   
   const sql = `
     SELECT
@@ -93,10 +112,10 @@ app.get('/api/entries', (req, res) => {
     FROM entries
     JOIN goals ON entries.goal_id = goals.id
     ORDER BY entries.date DESC, entries.created_at DESC
-    LIMIT ${limit === 'ALL' ? -1 : parseInt(limit)}
+    LIMIT ?
   `;
 
-  db.all(sql, (err, rows) => {
+  db.all(sql, [limitValue], (err, rows) => {
     if (err) {
       res.status(500).json({ error: err.message });
     } else {
