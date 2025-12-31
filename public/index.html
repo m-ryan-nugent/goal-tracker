@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goal Tracker</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        h1, h2 {
+            color: #333;
+        }
+
+        .tabs {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            border-color: #2196F3;
+        }
+
+        .tab.active {
+            background: #2196F3;
+            color: white;
+            border-color: #2196F3;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+
+        .goal-item {
+            padding: 15px;
+            border: 2px solid #eee;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .goal-item:hover {
+            border-color: #2196F3;
+            background: #f8f9fa;
+        }
+
+        .goal-item.selected {
+            border-color: #2196F3;
+            background: #e3f2fd;
+        }
+
+        .goal-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #2196F3;
+        }
+
+        .goal-target {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .form-group {
+            margin: 15px 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        input[type="date"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1em;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #1976D2;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .success-message {
+            background: #4CAF50;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error-message {
+            background: #f44336;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .summary-item {
+            padding: 15px;
+            border-left: 4px solid #2196F3;
+            background: #f8f9fa;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+
+        .summary-goal {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #333;
+        }
+
+        .summary-count {
+            font-size: 1.5em;
+            color: #2196F3;
+            margin: 5px 0;
+        }
+
+        .summary-target {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .entry-item {
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            background: #fafafa;
+        }
+
+        .entry-header {
+            font-weight: bold;
+            color: #2196F3;
+        }
+
+        .entry-goal {
+            font-weight: bold;
+            color: #2196F3;
+        }
+
+        .entry-date {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .entry-details {
+            color: #555;
+            font-size: 0.9em;
+        }
+
+        .entry-notes {
+            margin-top: 8px;
+            padding: 8px;
+            background: white;
+            border-radius: 3px;
+            font-style: italic;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <h1>Goal Tracker</h1>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('log')">Log Entry</div>
+        <div class="tab" onclick="switchTab('progress')">View Progress</div>
+    </div>
+
+    <!-- Log Entry Tab -->
+    <div id="logTab" class="tab-content active">
+        <p>Today is: <strong id="todayDate"></strong></p>
+
+        <div class="card">
+            <h2>Select a Goal</h2>
+            <div id="goalList">
+                <p>Loading goals...</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Log Your Progress</h2>
+            <form id="entryForm">
+                <div class="form-group">
+                    <label for="date">Date</label>
+                    <input type="date" id="date" name="date" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="duration">Duration (minutes) - Optional</label>
+                    <input type="number" id="duration" name="duration" min="0" placeholder="e.g., 30">
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">Notes - Optional</label>
+                    <textarea id="notes" name="notes" placeholder="How did it go?"></textarea>
+                </div>
+
+                <button type="submit" id="submitBtn" disabled>Log Entry</button>
+            </form>
+
+            <div class="success-message" id="successMessage"></div>
+            <div class="error-message" id="errorMessage"></div>
+        </div>
+    </div>
+
+    <!-- Progress Tab -->
+    <div id="progressTab" class="tab-content">
+        <div class="card">
+            <h2>This Week's Summary</h2>
+            <div id="weeklySummary">
+                <p>Loading summary...</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Recent Entries</h2>
+            <div id="recentEntries">
+                <p>Loading entries...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedGoalId = null;
+        let goals = [];
+
+        // Set today's date
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('date').value = today;
+        document.getElementById('todayDate').textContent = new Date().toLocaleDateString();
+        
+        // Tab switching
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+            if (tab === 'log') {
+                document.querySelector('.tab:nth-child(1)').classList.add('active');
+                document.getElementById('logTab').classList.add('active');
+            } else {
+                document.querySelector('.tab:nth-child(2)').classList.add('active');
+                document.getElementById('progressTab').classList.add('active');
+                loadProgress();
+            }
+        }
+        
+        // Load goals
+        async function loadGoals() {
+            try {
+                const response = await fetch('/api/goals');
+                const goals = await response.json();
+
+                const goalList = document.getElementById('goalList');
+
+                if (goals.length === 0) {
+                    goalList.innerHTML = '<p>No goals yet.</p>';
+                } else {
+                    goalList.innerHTML = goals.map(goal => `
+                        <div class="goal-item" onclick="selectGoal(${goal.id})">
+                            <div class="goal-name">${goal.name}</div>
+                            <div class="goal-target">Target: ${goal.target_frequency}</div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                document.getElementById('goalList').innerHTML = `<p style="color: red;">Error loading goals: ${error.message}</p>`;
+            }
+        }
+
+        // Select a goal
+        function selectGoal(goalId) {
+            selectedGoalId = goalId;
+
+            document.querySelectorAll('.goal-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            event.target.closest('.goal-item').classList.add('selected');
+
+            document.getElementById('submitBtn').disabled = false;
+        }
+
+        // Handle form submission
+        document.getElementById('entryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!selectedGoalId) {
+                showError('Please select a goal first');
+                return;
+            }
+
+            const formData = {
+                goal_id: selectedGoalId,
+                date: document.getElementById('date').value,
+                completed: true, // For now, always mark as completed when logging
+                duration_mins: document.getElementById('duration').value || null,
+                notes: document.getElementById('notes').value || null
+            };
+
+            try {
+                const response = await fetch('/api/entries', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showSuccess(result.message);
+
+                    // Reset form
+                    document.getElementById('duration').value = '';
+                    document.getElementById('notes').value = '';
+
+                    // Clear selection
+                    document.querySelectorAll('.goal-item').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                    selectedGoalId = null;
+                    document.getElementById('submitBtn').disabled = true;
+                } else {
+                    showError(result.error);
+                }
+            } catch (error) {
+                showError('Error logging entry: ' + error.message);
+            }
+        });
+
+        // Load progress data
+        async function loadProgress() {
+            await loadWeeklySummary();
+            await loadRecentEntries();
+        }
+
+        // Load weekly summary
+        async function loadWeeklySummary() {
+            try {
+                const response = await fetch('/api/summary/week');
+                const summary = await response.json();
+
+                const summaryDiv = document.getElementById('weeklySummary');
+
+                if (summary.length === 0) {
+                    summaryDiv.innerHTML = '<p>No data for this week yet.</p>';
+                } else {
+                    summaryDiv.innerHTML = summary.map(item => {
+                        const durationText = item.total_duration ? ` (${item.total_duration} mins total)` : '';
+
+                        return `
+                            <div class="summary-item">
+                                <div class="summary-goal">${item.name}</div>
+                                <div class="summary-count">${item.count}x this week${durationText}</div>
+                                <div class="summary-target">Target: ${item.target_frequency}</div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            } catch (error) {
+                document.getElementById('weeklySummary').innerHTML = `<p style="color: red;">Error loading summary: ${error.message}</p>`;
+            }
+        }
+
+        // Load recent entries
+        async function loadRecentEntries() {
+            try {
+                const response = await fetch('/api/entries/week');
+                const entries = await response.json();
+
+                const entriesDiv = document.getElementById('recentEntries');
+
+                if (entries.length === 0) {
+                    entriesDiv.innerHTML = '<p>No recent entries yet. Start logging!</p>';
+                } else {
+                    entriesDiv.innerHTML = entries.map(entry => {
+                        const date = new Date(entry.date).toLocaleDateString();
+                        const durationText = entry.duration_mins ? `${entry.duration_mins} minutes` : 'No duration logged';
+                        
+                        return `
+                            <div class="entry-item">
+                                <div class="entry-header">
+                                    <span class="entry-goal">${entry.goal_name}</span>
+                                    <span class="entry-date">${date}</span>
+                                </div>
+                                <div class="entry-details">${durationText}</div>
+                                ${entry.notes ? `<div class="entry-notes">"${entry.notes}"</div>` : ''}
+                            </div>
+                        `;
+                    }).join('');
+                }
+            } catch (error) {
+                document.getElementById('recentEntries').innerHTML = `<p style="color: red;">Error loading entries: ${error.message}</p>`;
+            }
+        }
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = '✅ ' + message;
+            successDiv.style.display = 'block';
+
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.style.display = 'none';
+
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = '❌ ' + message;
+            errorDiv.style.display = 'block';
+
+            const successDiv = document.getElementById('successMessage');
+            successDiv.style.display = 'none';
+        }
+
+        // Load goals on page loads
+        loadGoals();
+    </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+const sqlite3 = require('sqlite3').verbose();
+const path = require('path');
+
+// Create/connect to database
+const dbPath = path.join(__dirname, 'database', 'goals.db');
+const db = new sqlite3.Database(dbPath, (err) => {
+    if (err) {
+        console.error('Error opening database:', err.message);
+    } else {
+        console.log('Connected to SQLite database');
+        initializeDatabase();
+    }
+});
+
+// Create tables if they don't exist
+function initializeDatabase() {
+    db.serialize(() => {
+        // Goals table
+        db.run(`
+            CREATE TABLE IF NOT EXISTS goals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                target_frequency TEXT,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )
+        `);
+
+        // Entries table (for daily tracking)
+        db.run(`
+            CREATE TABLE IF NOT EXISTS entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                goal_id INTEGER NOT NULL,
+                date DATE NOT NULL,
+                completed BOOLEAN DEFAULT 0,
+                duration_mins INTEGER,
+                notes TEXT,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (goal_id) REFERENCES goals(id)
+            )
+        `);
+
+        console.log('Database tables initialized');
+    });
+}
+
+module.exports = db;
