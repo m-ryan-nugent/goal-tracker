@@ -240,6 +240,7 @@ app.delete('/api/photos/:id', (req, res) => {
 });
 
 // Start server
-app.listen(PORT, () => {
-    console.log(`Goal tracker running at http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Goal tracker running on port ${PORT}`);
+    console.log(`Local: http://localhost:${PORT}`);
 });
