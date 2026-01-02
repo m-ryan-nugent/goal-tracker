@@ -1,40 +1,36 @@
-const db = require('./database');
+const Goal = require('./src/models/Goal');
 
-// Initial goals
 const goals = [
     { name: 'Gym', target_frequency: '3x per week' },
     { name: 'Reading', target_frequency: 'Daily (15 mins)' },
-    { name: 'Healthy Meal', target_frequency: '5x per week' },
-    { name: 'Journal', target_frequency: '3x per week' }
+    { name: 'Journal', target_frequency: 'Daily (15 mins)' }
 ];
 
-// Insert goals
-db.serialize(() => {
-    // First, check if goals already exist
-    db.get('SELECT COUNT(*) AS count FROM goals', (err, row) => {
-        if (row.count === 0) {
-            const stmt = db.prepare('INSERT INTO goals (name, target_frequency) VALUES (?, ?)');
+async function seedGoals() {
+    try {
+        const existingGoals = await Goal.getAll();
 
-            goals.forEach(goal => {
-                stmt.run(goal.name, goal.target_frequency);
-            });
+        if (existingGoals.length === 0) {
+            for (const goal of goals) {
+                await Goal.create(goal.name, goal.target_frequency);
+            }
 
-            stmt.finalize(() => {
-                console.log('✅ Goals seeded successfully!');
+            console.log('Goals seeded successfully!');
 
-                // Display the goals
-                db.all('SELECT * FROM goals', (err, rows) => {
-                    console.log('\nYour goals:');
-                    rows.forEach(row => {
-                        console.log(`- ${row.name} (${row.target_frequency})`);
-                    });
-
-                    db.close();
-                });
+            const allGoals = await Goal.getAll();
+            console.log('\nYour goals:');
+            allGoals.forEach(goal => {
+                console.log(`- ${goal.name} (${goal.target_frequency})`);
             });
         } else {
-            console.log('Goals already exist in database');
-            db.close();
+            console.log('Goals already exist in database.');
         }
-    });
-});
+
+        process.exit(0);
+    } catch (error) {
+        console.error('Error seeding goals:', error);
+        process.exit(1);
+    }
+}
+
+seedGoals();
