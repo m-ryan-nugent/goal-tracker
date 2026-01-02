@@ -6,6 +6,7 @@ const path = require('path');
 const goalRoutes = require('./src/routes/goals');
 const entryRoutes = require('./src/routes/entries');
 const photoRoutes = require('./src/routes/photos');
+const streakRoutes = require('./src/routes/streaks');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -25,6 +26,7 @@ app.get('/', (req, res) => {
 app.use('/api/goals', goalRoutes);
 app.use('/api/entries', entryRoutes);
 app.use('/api/photos', photoRoutes);
+app.use('/api/streaks', streakRoutes);
 
 // Test route
 app.get('/api/test', (req, res) => {

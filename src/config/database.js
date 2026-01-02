@@ -54,10 +54,27 @@ function initializeDatabase() {
             )
         `);
 
+        // Streaks table (for tracking goal streaks)
+        db.run(`
+            CREATE TABLE IF NOT EXISTS streaks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                goal_id INTEGER NOT NULL UNIQUE,
+                current_streak INTEGER DEFAULT 0,
+                longest_streak INTEGER DEFAULT 0,
+                last_completed_date DATE,
+                streak_start_date DATE,
+                grace_period_active BOOLEAN DEFAULT 0,
+                grace_period_date DATE,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (goal_id) REFERENCES goals(id) ON DELETE CASCADE
+            )
+        `);
+
         // Add indexes for frequently queried columns
         db.run(`CREATE INDEX IF NOT EXISTS idx_entries_date ON entries(date)`);
         db.run(`CREATE INDEX IF NOT EXISTS idx_entries_goal_id ON entries(goal_id)`);
         db.run(`CREATE INDEX IF NOT EXISTS idx_photos_week_start ON progress_photos(week_start_date)`);
+        db.run(`CREATE INDEX IF NOT EXISTS idx_streaks_goal_id ON streaks(goal_id)`);
 
         console.log('Database tables initialized');
     });

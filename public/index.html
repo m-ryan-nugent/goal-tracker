@@ -16,8 +16,10 @@
     <div class="tabs">
       <div class="tab active" onclick="switchTab('log')">📝 Log Entry</div>
       <div class="tab" onclick="switchTab('progress')">📊 Progress</div>
+      <div class="tab" onclick="switchTab('streaks')">🔥 Streaks</div>
       <div class="tab" onclick="switchTab('photos')">📸 Photos</div>
       <div class="tab" onclick="switchTab('history')">📅 History</div>
+      <div class="tab" onclick="switchTab('goals')">⚙️ Goals</div>
     </div>
 
     <!-- LOG ENTRY TAB -->
@@ -74,6 +76,36 @@
       </div>
     </div>
 
+    <!-- STREAKS TAB -->
+    <div id="streaksTab" class="tab-content">
+      <div class="card">
+        <h2>🔥 Current Streaks</h2>
+        <div id="currentStreaks">
+          <p>Loading streaks...</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🏆 Personal Records</h2>
+        <div id="longestStreaks">
+          <p>Loading records...</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📅 Activity Calendar</h2>
+        <div class="calendar-controls">
+          <label for="calendarGoalSelect">Select Goal:</label>
+          <select id="calendarGoalSelect" onchange="loadStreakCalendar()">
+            <option value="">-- Select a goal --</option>
+          </select>
+        </div>
+        <div id="streakCalendar">
+          <p>Select a goal to view activity calendar</p>
+        </div>
+      </div>
+    </div>
+
     <!-- PHOTOS TAB -->
     <div id="photosTab" class="tab-content">
       <div class="card">
@@ -125,6 +157,36 @@
 
         <div id="allEntries">
           <p>Loading entries...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- GOALS TAB -->
+    <div id="goalsTab" class="tab-content">
+      <div class="card">
+        <h2>Create New Goal</h2>
+        <form id="goalForm">
+          <div class="form-group">
+            <label for="goalName">Goal Name</label>
+            <input type="text" id="goalName" name="goalName" placeholder="e.g., Exercise" required>
+          </div>
+
+          <div class="form-group">
+            <label for="targetFrequency">Target Frequency</label>
+            <input type="text" id="targetFrequency" name="targetFrequency" placeholder="e.g., 3x per week" required>
+          </div>
+
+          <button type="submit">Create Goal</button>
+        </form>
+
+        <div class="success-message" id="goalSuccessMessage"></div>
+        <div class="error-message" id="goalErrorMessage"></div>
+      </div>
+
+      <div class="card">
+        <h2>Manage Goals</h2>
+        <div id="manageGoalsList">
+          <p>Loading goals...</p>
         </div>
       </div>
     </div>
