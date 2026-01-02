@@ -2,7 +2,8 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 
 // Create/connect to database
-const dbPath = path.join(__dirname, 'database', 'goals.db');
+const dbPath = path.join(__dirname, '../../database/goals.db');
+
 const db = new sqlite3.Database(dbPath, (err) => {
     if (err) {
         console.error('Error opening database:', err.message);
@@ -41,12 +42,14 @@ function initializeDatabase() {
             )
         `);
 
+        // Photos table (for weekly progress photos)
         db.run(`
             CREATE TABLE IF NOT EXISTS progress_photos (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 week_start_date DATE NOT NULL,
                 file_path TEXT NOT NULL,
                 notes TEXT,
+                weight_lbs REAL,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
             )
         `);
