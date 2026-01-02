@@ -1,3 +1,4 @@
 node_modules/
+src/config/*.db
 database/*.db
 public/uploads/
